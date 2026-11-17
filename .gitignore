@@ -32,3 +32,4 @@ m4/
 stamp-h1
 test-driver
 npm-dist/
+build/

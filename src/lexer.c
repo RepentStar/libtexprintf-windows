@@ -507,7 +507,7 @@ char *Argument(char *begin, char **next)
 			r=malloc((l+1)*sizeof(char));
 			memcpy(r,begin,l*sizeof(char));
 			r[l]='\0';
-			(*next)=begin+l;
+			(*next)=begin+(*begin ? l : 0);
 		}
 		else
 			return NULL;

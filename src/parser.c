@@ -1130,6 +1130,7 @@ void AddBoxBelowAbove(box *b, unsigned int u, boxalign A, int above, int rep, in
 			for (j=0;j<n;j++)
 				ustr[n*i+j]=ustr[j];	
 		}
+		ustr[n*w]='\0';
 	}
 	AddChild(b, B_UNIT, ustr);
 	b->child[b->Nc-1].X=A;

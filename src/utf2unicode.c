@@ -52,8 +52,16 @@ Symbol LookupSymbol(unsigned int U, int N)
 	}
 	return Symbols[j];
 }
+#ifdef UTFTEX_WINDOWS_CLI
+#include "windows_cli.h"
+int wmain(int argc, wchar_t **wargv)
+#else
 int main(int argc, char **argv)
+#endif
 {
+#ifdef UTFTEX_WINDOWS_CLI
+	char **argv = WindowsUtf8Args(argc, wargv);
+#endif
 	int i, j, k, l,N;
 	char *p, c;
 	Symbol S;
@@ -307,4 +315,8 @@ int main(int argc, char **argv)
 #ifdef __MINGW32__
 	SetConsoleOutputCP(oldcp);
 #endif
+#ifdef UTFTEX_WINDOWS_CLI
+	WindowsFreeArgs(argc, argv);
+#endif
+	return 0;
 }

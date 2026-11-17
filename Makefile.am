@@ -7,4 +7,6 @@ TESTS=testsuite.sh testeqs.sh testfonts.sh testerrors.sh testtexsymbols.sh
 
 EXTRA_DIST = testsuite.sh testeqs.sh testfonts.sh testerrors.sh testtexsymbols.sh test/testsuite.txt test/testeqs.txt test/testfonts.txt test/test.awk test/README
 
+EXTRA_DIST += Makefile.w64
+
 DISTCLEANFILES = configure~ src/config.h.in~

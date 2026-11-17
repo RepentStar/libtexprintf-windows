@@ -1,0 +1,58 @@
+# Native Windows build with w64devkit; run: make -f Makefile.w64
+SHELL := sh.exe
+CC := gcc
+AR := ar
+CFLAGS ?= -O2 -Wall
+CPPFLAGS += -Isrc -Ibuild/windows -DUTFTEX_WINDOWS_CLI
+LDLIBS += -lm
+OUT := build/windows
+LIBSRC := boxes drawbox texprintf parser lexer error stringutils
+LIBOBJ := $(addprefix $(OUT)/,$(addsuffix .o,$(LIBSRC)))
+ERRORSRC := boxes.c drawbox.c lexer.c parser.c
+
+.PHONY: all check clean
+all: $(OUT)/utftex.exe $(OUT)/utfstringinfo.exe $(OUT)/libtexprintf.a $(OUT)/libtexprintf.dll $(OUT)/libtexprintf.dll.a
+
+$(OUT):
+	mkdir -p $@
+
+$(OUT)/config.h: configure.ac | $(OUT)
+	sed -n -e 's/^AC_DEFINE(\[UTFTEXVERSION\], \[\("[^"]*"\)\].*/#define UTFTEXVERSION \1/p' -e 's/^AC_INIT(\[\([^]]*\)\],\[\([^]]*\)\]).*/#define PACKAGE_STRING "\1 \2"/p' $< > $@
+
+$(OUT)/errorflags.h $(OUT)/errormessages.h &: src/gen_errorflags.sh $(addprefix src/,$(ERRORSRC)) | $(OUT)
+	cd $(OUT) && sh ../../src/gen_errorflags.sh $(addprefix ../../src/,$(ERRORSRC))
+
+$(OUT)/%.o: src/%.c $(OUT)/errorflags.h $(OUT)/errormessages.h $(OUT)/config.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
+
+$(OUT)/libtexprintf.a: $(LIBOBJ)
+	$(AR) rcs $@ $^
+
+$(OUT)/texprintf.def: src/texprintf.h src/gentexprintfsymbols.sh Makefile.w64 | $(OUT)
+	cd src && sh gentexprintfsymbols.sh
+	echo EXPORTS > $@
+	sed 's/^TEXPRINTF_.*$$/& DATA/' src/texprintfsymbols >> $@
+
+$(OUT)/libtexprintf.dll $(OUT)/libtexprintf.dll.a &: $(LIBOBJ) $(OUT)/texprintf.def
+	$(CC) $(LDFLAGS) -shared -o $(OUT)/libtexprintf.dll $^ -Wl,--out-implib,$(OUT)/libtexprintf.dll.a $(LDLIBS)
+
+$(OUT)/utftex.exe: $(OUT)/main.o $(OUT)/testfonts.o $(OUT)/libtexprintf.a
+	$(CC) $(LDFLAGS) -municode -o $@ $^ $(LDLIBS)
+
+$(OUT)/utfstringinfo.exe: $(OUT)/utf2unicode.o $(OUT)/stringutils.o
+	$(CC) $(LDFLAGS) -municode -o $@ $^ $(LDLIBS)
+
+check: all
+	cd test && awk -f test.awk -v exe=../$(OUT)/utftex.exe testsuite.txt > ../$(OUT)/testsuite.log
+	tail -n 1 $(OUT)/testsuite.log | awk '{if ($$1 == 0 || $$2 != 0) exit 1}'
+	cd test && awk -f test.awk -v exe=../$(OUT)/utftex.exe testeqs.txt > ../$(OUT)/testeqs.log
+	tail -n 1 $(OUT)/testeqs.log | awk '{if ($$1 == 0 || $$2 != 0) exit 1}'
+	cd test && awk -f test.awk -v exe=../$(OUT)/utftex.exe testfonts.txt > ../$(OUT)/testfonts.log
+	tail -n 1 $(OUT)/testfonts.log | awk '{if ($$1 == 0 || $$2 != 0) exit 1}'
+	utftex="$(CURDIR)/$(OUT)/utftex.exe" sh testerrors.sh
+	utftex="$(CURDIR)/$(OUT)/utftex.exe" sh testtexsymbols.sh
+
+clean:
+	rm -f $(OUT)/*.o $(OUT)/*.d $(OUT)/*.h $(OUT)/*.a $(OUT)/*.dll $(OUT)/*.exe $(OUT)/*.def $(OUT)/*.log
+
+-include $(wildcard $(OUT)/*.d)

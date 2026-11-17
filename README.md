@@ -17,6 +17,31 @@ Naturally, one needs a monospace font with good Unicode support for the
 symbols you use. A good monospace font for math is, for example,  
 [JuliaMono](https://juliamono.netlify.app/).
 
+Building on Windows with w64devkit
+---------------------------------
+From the repository root in a w64devkit shell, run:
+
+```sh
+make -f Makefile.w64 -j4
+make -f Makefile.w64 check
+```
+
+In PowerShell, first add your w64devkit `bin` directory to `PATH`, for example:
+
+```powershell
+$env:Path = 'C:\APP\w64devkit\bin;' + $env:Path
+make -f Makefile.w64 -j4
+.\build\windows\utftex.exe '\frac{\alpha}{\beta+x}'
+```
+
+Outputs are in `build/windows`: `utftex.exe`, `utfstringinfo.exe`,
+`libtexprintf.a` (static library), `libtexprintf.dll`, and
+`libtexprintf.dll.a` (MinGW import library). The executables link the library
+statically and can be copied without the DLL or w64devkit. This build does
+not require Autotools or MSYS2. Command-line arguments and streams use UTF-8;
+redirected output uses LF newlines. Use a terminal font with math symbols,
+such as JuliaMono. Run `make -f Makefile.w64 clean` to remove build outputs.
+
 libtexprintf
 ------------
 The core library to pretty print math in mono-space font. Use it to 
