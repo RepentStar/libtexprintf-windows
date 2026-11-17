@@ -342,6 +342,16 @@ char *Script(char *begin, char **next)
 	char *str, *p;
 	end=begin;
 	
+	while (*end && isspace((unsigned char)*end))
+		end++;
+	begin=end;
+	if (!*end)
+	{
+		AddErr(LEXPREMATUREEND);
+		*next=end;
+		return calloc(1, sizeof(char));
+	}
+
 	if ((*end!='\\')&&(*end!='{')) /* add a single character */
 	{
 		int i=0;
@@ -380,7 +390,7 @@ char *Script(char *begin, char **next)
 		}
 		if (brac)
 			AddErr(LEXPREMATUREEND); /* still within brackets! */
-		(*next)=end+1;
+		(*next)=end+(*end ? 1 : 0);
 		begin++;/* strip outer brackets */
 	}
 		
@@ -494,8 +504,13 @@ char *Argument(char *begin, char **next)
 {
 	char *r;
 	
-	while((*begin)&&isspace(*begin))
+	while((*begin)&&isspace((unsigned char)*begin))
 		begin++;
+	if (!*begin)
+	{
+		*next=begin;
+		return NULL;
+	}
 	
 	r=OptionArgument(begin, next, '{', '}');
 	if (r==NULL)
@@ -794,26 +809,23 @@ void LeftMiddleRight(char *begin, char **next, char **arg1, char **arg2, char **
 					if (D==DEL_NONE)	
 						AddErr(INVALIDDELIMITER);
 					else
-						begin=end+strlen(*middle);	
+						end+=strlen(*middle);
+					begin=end;
+					continue;
 				}		
 			}
 		}
-		end++;
+		if (brac)
+			end++;
 	}
-	end--;
-	if (*end)
+	/* end points at the matching \\right or the terminating NUL. */
+	str=malloc((end-begin+1)*sizeof(char));
+	memcpy(str, begin, end-begin);
+	str[end-begin]='\0';
+	(*arg2)=str;
+	if (!brac)
 	{
-		str=malloc((end-begin+1)*sizeof(char));
-		p=str;
-		while (begin<end)
-		{
-			*p=*begin;
-			begin++;
-			p++;
-		}
-		(*p)='\0';
 		end+=6;
-		(*arg2)=str;
 		
 		while (*end==' ') // skip whitespace
 			end++;

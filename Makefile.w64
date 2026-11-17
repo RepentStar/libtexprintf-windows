@@ -43,6 +43,7 @@ $(OUT)/utfstringinfo.exe: $(OUT)/utf2unicode.o $(OUT)/stringutils.o
 	$(CC) $(LDFLAGS) -municode -o $@ $^ $(LDLIBS)
 
 check: all
+	python test/test_diagnostics.py $(OUT)/utftex.exe
 	cd test && awk -f test.awk -v exe=../$(OUT)/utftex.exe testsuite.txt > ../$(OUT)/testsuite.log
 	tail -n 1 $(OUT)/testsuite.log | awk '{if ($$1 == 0 || $$2 != 0) exit 1}'
 	cd test && awk -f test.awk -v exe=../$(OUT)/utftex.exe testeqs.txt > ../$(OUT)/testeqs.log

@@ -1,7 +1,7 @@
 #!/bin/bash
 
-separate=`"$utftex" '\frac{\alp' 2>&1 >/dev/null`
-combined=`"$utftex" -E '\frac{\alp' 2>&1 >/dev/null`
+separate=`"$utftex" '\frac{\alp}{2' 2>&1 >/dev/null`
+combined=`"$utftex" -E '\frac{\alp}{2' 2>&1 >/dev/null`
 
 if test "$separate" != $'ERROR: Premature end of string (1x)\nERROR: Unknown command (1x)'; then
     echo "FAIL: separate"

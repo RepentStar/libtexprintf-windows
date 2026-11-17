@@ -32,6 +32,8 @@ int main(int argc, char **argv)
 	UINT oldcp = GetConsoleOutputCP();
 	SetConsoleOutputCP(CP_UTF8);
 #endif
+	/* MinGW's getopt diagnostics can crash in warnx with the wide entry point. */
+	opterr=0;
 	while (e)
 	{
 		static struct option long_options[] =
@@ -40,6 +42,7 @@ int main(int argc, char **argv)
 			{"symbol-list",       no_argument, 0, 's'},
 			{"test-texsymbols",   no_argument, 0, 'T'},
 			{"version",           no_argument, 0, 'v'},
+			{"help",              no_argument, 0, 'h'},
 			{"show-input",        no_argument, 0, 'i'},
 			{"wchar-width", required_argument, 0, 'w'},
 			{"fchar-width", required_argument, 0, 'f'},
@@ -55,12 +58,33 @@ int main(int argc, char **argv)
 			{0, 0, 0, 0}
 		};
 		int option_index = 0;
-		c = getopt_long (argc, argv, "l:sTviw:f:F:BtSAEmae",long_options, &option_index);
+		c = getopt_long (argc, argv, "hl:sTviw:f:F:BtSAEmae",long_options, &option_index);
 		if (c == -1)
 			break;
 
 		switch (c)
 		{
+			case 'h':
+				puts("Usage: utftex [options] [equation] ...\n"
+				     "Render LaTeX equations as UTF-8 text; read stdin if no equation is given.\n"
+				     "  -h, --help                 Show this help and exit\n"
+				     "  -v, --version              Show version\n"
+				     "  -l, --line-width N         Set output line width (0: unlimited)\n"
+				     "  -w, --wchar-width N        Set wide character width\n"
+				     "  -f, --fchar-width N        Set full width character width\n"
+				     "  -F, --default-font NAME    Set default font\n"
+				     "  -i, --show-input           Show source equations\n"
+				     "  -A, --ascii                Use ASCII drawing characters\n"
+				     "  -E, --combine-errors       Combine error messages\n"
+				     "  -m, --mapsupersub          Toggle sub/superscript mapping\n"
+				     "  -a, --avoidcombining       Toggle combining characters\n"
+				     "  -s, --symbol-list          List supported symbols\n"
+				     "  -T, --test-texsymbols      List symbols in machine readable format\n"
+				     "  -t, --test-fonts ARG       Print font tables\n"
+				     "  -S, --test-stexprintf ARG  Use string rendering\n"
+				     "  -B, --box-tree             Print box structure\n"
+				     "  -e, --end-options, --      End option parsing");
+				goto cleanup;
 			case 'l':
 				if (!optarg)
 				{
@@ -145,7 +169,9 @@ int main(int argc, char **argv)
 				break;
 			case '?':
 			default:
-				exit(1);
+				fprintf(stderr, "Error: unknown option or missing argument; use --help for usage\n");
+				ret=1;
+				goto cleanup;
 		}
 	}
 
@@ -218,6 +244,7 @@ int main(int argc, char **argv)
 		ret|=TEXPRINTF_ERR;
 	}
 
+cleanup:
 #ifdef __MINGW32__
 	SetConsoleOutputCP(oldcp);
 #endif
