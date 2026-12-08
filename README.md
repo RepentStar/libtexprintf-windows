@@ -42,6 +42,18 @@ not require Autotools or MSYS2. Command-line arguments and streams use UTF-8;
 redirected output uses LF newlines. Use a terminal font with math symbols,
 such as JuliaMono. Run `make -f Makefile.w64 clean` to remove build outputs.
 
+Releasing
+---------
+Push a semantic version tag such as `v0.1.0` to build and publish a GitHub
+Release. The workflow runs the source distribution checks and native Windows
+build and tests, then attaches the source archive and Windows x64 package.
+Create the initial release with:
+
+```sh
+git tag -a v0.1.0 -m "Release 0.1.0"
+git push origin v0.1.0
+```
+
 libtexprintf
 ------------
 The core library to pretty print math in mono-space font. Use it to 

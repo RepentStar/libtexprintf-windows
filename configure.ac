@@ -1,4 +1,4 @@
-AC_INIT([libtexprintf],[1.31])
+AC_INIT([libtexprintf],[0.1.0])
 AC_CONFIG_MACRO_DIRS([m4])
 LT_INIT([])
 AC_ENABLE_SHARED
@@ -21,7 +21,7 @@ case "$host_os" in
     AC_MSG_RESULT([no])
     ;;
 esac
-AC_DEFINE([UTFTEXVERSION], ["1.17"], [utftex version string])
+AC_DEFINE([UTFTEXVERSION], ["0.1.0"], [utftex version string])
 AC_CONFIG_SRCDIR([src/boxes.c])
 AC_CONFIG_HEADERS([src/config.h])
 AC_CHECK_LIB([m],[cos])

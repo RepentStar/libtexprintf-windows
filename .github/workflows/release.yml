@@ -1,0 +1,116 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source:
+    name: Build source distribution
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate release tag
+        shell: bash
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Release tag must match vMAJOR.MINOR.PATCH (for example v0.1.0)." >&2
+            exit 1
+          fi
+
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake libtool make gcc python3
+
+      - name: Build, test, and check source distribution
+        run: |
+          mkdir -p m4
+          sh autogen.sh
+          ./configure
+          make -j2
+          make check
+          python3 test/test_diagnostics.py src/utftex
+          make distcheck
+
+      - name: Upload source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: source-distribution
+          path: libtexprintf-*.tar.gz
+          if-no-files-found: error
+
+  windows:
+    name: Build Windows x64 package
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up MinGW toolchain
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            base-devel
+            mingw-w64-x86_64-toolchain
+            mingw-w64-x86_64-python
+            mingw-w64-x86_64-gawk
+            mingw-w64-x86_64-diffutils
+
+      - name: Build and test
+        run: make -f Makefile.w64 -j4 check
+
+      - name: Package Windows x64 outputs
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force release-assets | Out-Null
+          Copy-Item build/windows/utftex.exe, build/windows/utfstringinfo.exe, build/windows/libtexprintf.a, build/windows/libtexprintf.dll, build/windows/libtexprintf.dll.a, src/texprintf.h, COPYING, README.md release-assets/
+          Compress-Archive -Path release-assets/* -DestinationPath utftex-windows-x86_64.zip
+
+      - name: Upload Windows package
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-x86_64
+          path: utftex-windows-x86_64.zip
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: [source, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download source archive
+        uses: actions/download-artifact@v4
+        with:
+          name: source-distribution
+          path: release-assets
+
+      - name: Download Windows package
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-x86_64
+          path: release-assets
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: libtexprintf ${{ github.ref_name }}
+          generate_release_notes: true
+          files: release-assets/*
