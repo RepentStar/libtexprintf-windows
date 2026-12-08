@@ -69,8 +69,8 @@ jobs:
             base-devel
             mingw-w64-x86_64-toolchain
             mingw-w64-x86_64-python
-            mingw-w64-x86_64-gawk
-            mingw-w64-x86_64-diffutils
+            gawk
+            diffutils
 
       - name: Build and test
         run: make -f Makefile.w64 -j4 check
