@@ -5,6 +5,19 @@
 #include "stringutils.h"
 #include "lexer.h"
 #include "parsedef.h"
+
+static int Utf8CodepointCount(char *string)
+{
+	int count=0, bytes;
+	while (*string)
+	{
+		Unicode(string, &bytes);
+		string+=bytes;
+		count++;
+	}
+	return count;
+}
+
 #ifdef __MINGW32__
 #include <windows.h>
 #endif
@@ -89,7 +102,7 @@ int main(int argc, char **argv)
 		}
 		buffer[i]='\0';
 		printf("Input String:\n%s\n", buffer);
-		j=strlen(buffer);
+		j=Utf8CodepointCount(buffer);
 		printf("length in chars: %d\n", j);
 		
 		k=strlen(buffer);
@@ -269,7 +282,7 @@ int main(int argc, char **argv)
 		for (i=1;i<argc;i++)
 		{
 			printf("Input String:\n%s\n", argv[i]);
-			j=strlen(argv[i]);
+			j=Utf8CodepointCount(argv[i]);
 			printf("length in chars: %d\n", j);
 			
 			k=strlen(argv[i]);
